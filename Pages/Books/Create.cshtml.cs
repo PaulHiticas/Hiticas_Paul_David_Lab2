@@ -8,9 +8,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Hiticas_Paul_David_Lab2.Data;
 using Hiticas_Paul_David_Lab2.Models;
 
+using Hiticas_Paul_David_Lab2.Models;
+
 namespace Hiticas_Paul_David_Lab2.Pages.Books
 {
-    public class CreateModel : PageModel
+    public class CreateModel : BookCategoriesPageModel
     {
         private readonly Hiticas_Paul_David_Lab2.Data.Hiticas_Paul_David_Lab2Context _context;
 
@@ -23,11 +25,36 @@ namespace Hiticas_Paul_David_Lab2.Pages.Books
         {
             ViewData["PublisherID"] = new SelectList(_context.Set<Publisher>(), "ID",
 "PublisherName");
+
+            var Book = new Book();
+            Book.BookCategories = new List<BookCategory>();
+            PopulateAssignedCategoryData(_context, Book);
             return Page();
         }
 
         [BindProperty]
         public Book Book { get; set; } = default!;
+
+        public async Task<IActionResult> OnPostAsync(string[] selectedCategories)
+        {
+            var newBook = new Book();
+            if (selectedCategories != null)
+            {
+                newBook.BookCategories = new List<BookCategory>();
+                foreach (var cat in selectedCategories)
+                {
+                    var catToAdd = new BookCategory
+                    {
+                        CategoryID = int.Parse(cat)
+                    };
+                    newBook.BookCategories.Add(catToAdd);
+                }
+            }
+            Book.BookCategories = newBook.BookCategories;
+            _context.Book.Add(Book);
+            await _context.SaveChangesAsync();
+            return RedirectToPage("./Index");
+        }
 
         // For more information, see https://aka.ms/RazorPagesCRUD.
         public async Task<IActionResult> OnPostAsync()
